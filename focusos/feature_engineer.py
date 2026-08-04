@@ -74,6 +74,10 @@ def extract_features(df: pd.DataFrame):
         browser_active = float(round(process_col.str.contains("chrome|firefox|brave|msedge", regex=True).mean(), 4))
         compiler_active = float(round(process_col.str.contains("gcc|g\\+\\+|clang|rustc|javac|make", regex=True).mean(), 4))
         
+        psi_cpu_some_mean = float(df["psi_cpu_some_avg10"].mean()) if "psi_cpu_some_avg10" in df.columns and df["psi_cpu_some_avg10"].notnull().any() else 0.0
+        psi_mem_some_mean = float(df["psi_mem_some_avg10"].mean()) if "psi_mem_some_avg10" in df.columns and df["psi_mem_some_avg10"].notnull().any() else 0.0
+        psi_io_some_mean = float(df["psi_io_some_avg10"].mean()) if "psi_io_some_avg10" in df.columns and df["psi_io_some_avg10"].notnull().any() else 0.0
+
         features = {
             "cpu_mean": cpu_mean,
             "cpu_max": cpu_max,
@@ -87,8 +91,11 @@ def extract_features(df: pd.DataFrame):
             "vscode_active": vscode_active,
             "browser_active": browser_active,
             "compiler_active": compiler_active,
+            "psi_cpu_some_mean": psi_cpu_some_mean,
+            "psi_mem_some_mean": psi_mem_some_mean,
+            "psi_io_some_mean": psi_io_some_mean,
         }
-        features_df = pd.DataFrame([features])
+        features_df = pd.DataFrame([features]).fillna(0.0)
         return features_df
         
     except Exception as e:

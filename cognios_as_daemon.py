@@ -62,7 +62,12 @@ def run_daemon():
                     metrics['net_errs'],
                     metrics['net_drops'],
                     json.dumps(metrics['process_data']),
-                    json.dumps(metrics['num_threads'])
+                    json.dumps(metrics['num_threads']),
+                    metrics.get('psi_cpu_some_avg10', 0.0), metrics.get('psi_cpu_some_avg60', 0.0), metrics.get('psi_cpu_some_avg300', 0.0), metrics.get('psi_cpu_some_total', 0),
+                    metrics.get('psi_mem_some_avg10', 0.0), metrics.get('psi_mem_some_avg60', 0.0), metrics.get('psi_mem_some_avg300', 0.0), metrics.get('psi_mem_some_total', 0),
+                    metrics.get('psi_mem_full_avg10', 0.0), metrics.get('psi_mem_full_avg60', 0.0), metrics.get('psi_mem_full_avg300', 0.0), metrics.get('psi_mem_full_total', 0),
+                    metrics.get('psi_io_some_avg10', 0.0), metrics.get('psi_io_some_avg60', 0.0), metrics.get('psi_io_some_avg300', 0.0), metrics.get('psi_io_some_total', 0),
+                    metrics.get('psi_io_full_avg10', 0.0), metrics.get('psi_io_full_avg60', 0.0), metrics.get('psi_io_full_avg300', 0.0), metrics.get('psi_io_full_total', 0)
                 )
                 logging.info(f"Successfully saved metrics for timestamp: {metrics['timestamp']}")
                 

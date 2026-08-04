@@ -24,6 +24,9 @@ FEATURE_COLUMNS = [
     "vscode_active",
     "browser_active",
     "compiler_active",
+    "psi_cpu_some_mean",
+    "psi_mem_some_mean",
+    "psi_io_some_mean",
 ]
 class WorkloadPredictor:
     def __init__(self, models_dir=MODELS_DIR):
@@ -55,8 +58,27 @@ class WorkloadPredictor:
         if features_df is None or features_df.empty:
             return None
 
+        # Select or pad columns based on what the loaded scaler expects
+        expected_cols = FEATURE_COLUMNS
+        if hasattr(self.scaler, "feature_names_in_"):
+            expected_cols = list(self.scaler.feature_names_in_)
+        elif hasattr(self.scaler, "n_features_in_"):
+            n_feat = self.scaler.n_features_in_
+            if n_feat < len(FEATURE_COLUMNS):
+                expected_cols = FEATURE_COLUMNS[:n_feat]
+            else:
+                expected_cols = FEATURE_COLUMNS
+        
+        # Ensure only the expected columns are passed, and if any are missing, fill them with 0.0
+        features_to_scale = pd.DataFrame(index=features_df.index)
+        for col in expected_cols:
+            if col in features_df.columns:
+                features_to_scale[col] = features_df[col]
+            else:
+                features_to_scale[col] = 0.0
+
         # scaling the incoming feature_vector
-        scaled = self.scaler.transform(features_df)
+        scaled = self.scaler.transform(features_to_scale)
         
         # predicting the workload using xgboost
         probs = self.xgb.predict_proba(scaled)[0]

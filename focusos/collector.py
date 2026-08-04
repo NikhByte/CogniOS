@@ -14,11 +14,58 @@ from config import DB_PATH
 conn = db.create_connection(DB_PATH)
 
 #collects relevant telemetry data from layer 1 table and returns it as a dictionary
+def parse_psi_metrics():
+    """
+    Parses Linux Pressure Stall Information (PSI) metrics from /proc/pressure/{cpu,memory,io}.
+    Returns a dictionary of PSI metrics, defaulting to 0.0 or 0 if not available or on error.
+    """
+    metrics = {
+        'psi_cpu_some_avg10': 0.0, 'psi_cpu_some_avg60': 0.0, 'psi_cpu_some_avg300': 0.0, 'psi_cpu_some_total': 0,
+        'psi_mem_some_avg10': 0.0, 'psi_mem_some_avg60': 0.0, 'psi_mem_some_avg300': 0.0, 'psi_mem_some_total': 0,
+        'psi_mem_full_avg10': 0.0, 'psi_mem_full_avg60': 0.0, 'psi_mem_full_avg300': 0.0, 'psi_mem_full_total': 0,
+        'psi_io_some_avg10': 0.0, 'psi_io_some_avg60': 0.0, 'psi_io_some_avg300': 0.0, 'psi_io_some_total': 0,
+        'psi_io_full_avg10': 0.0, 'psi_io_full_avg60': 0.0, 'psi_io_full_avg300': 0.0, 'psi_io_full_total': 0,
+    }
+    
+    # Helper to parse a single PSI file
+    def parse_file(filepath, prefix):
+        if not os.path.exists(filepath):
+            return
+        try:
+            with open(filepath, 'r') as f:
+                for line in f:
+                    parts = line.strip().split()
+                    if not parts:
+                        continue
+                    line_type = parts[0]  # 'some' or 'full'
+                    if line_type not in ('some', 'full'):
+                        continue
+                    for part in parts[1:]:
+                        if '=' in part:
+                            k, v = part.split('=', 1)
+                            metric_key = f"psi_{prefix}_{line_type}_{k}"
+                            if metric_key in metrics:
+                                try:
+                                    if k == 'total':
+                                        metrics[metric_key] = int(v)
+                                    else:
+                                        metrics[metric_key] = float(v)
+                                except ValueError:
+                                    pass
+        except Exception:
+            pass
+
+    parse_file('/proc/pressure/cpu', 'cpu')
+    parse_file('/proc/pressure/memory', 'mem')
+    parse_file('/proc/pressure/io', 'io')
+    
+    return metrics
+
 def collect_snapshot(conn):
 	conn.row_factory = sqlite3.Row
 	cursor = conn.cursor()
 	
-	cursor.execute("SELECT timestamp, cpu_usage_percent, memory_percent, net_rate_mb_s, total_processes, process_data, num_threads FROM layer1_sys ORDER BY timestamp DESC LIMIT 1")
+	cursor.execute("SELECT * FROM layer1_sys ORDER BY timestamp DESC LIMIT 1")
 	row = cursor.fetchone()
 	result_dict = {}
 	if row is not None:
@@ -56,7 +103,7 @@ def get_foreground_app():
         if " - " in window:
             window = window.split(" - ")[-1]
         return window
-    except subprocess.CalledProcessError:
+    except Exception:
         window = "unknown"
         return window
     

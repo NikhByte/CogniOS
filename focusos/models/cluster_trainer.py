@@ -48,6 +48,9 @@ FEATURE_COLUMNS = [
     "vscode_active",
     "browser_active",
     "compiler_active",
+    "psi_cpu_some_mean",
+    "psi_mem_some_mean",
+    "psi_io_some_mean",
 ]  
 
 def collect_feature_vectors(

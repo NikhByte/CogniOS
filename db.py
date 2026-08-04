@@ -106,7 +106,29 @@ def create_connection(db_path):
             max_temp REAL,
             battery_percent REAL,
             process_data TEXT,
-            num_threads INTEGER
+            num_threads INTEGER,
+
+            --PSI Metrics
+            psi_cpu_some_avg10 REAL,
+            psi_cpu_some_avg60 REAL,
+            psi_cpu_some_avg300 REAL,
+            psi_cpu_some_total INTEGER,
+            psi_mem_some_avg10 REAL,
+            psi_mem_some_avg60 REAL,
+            psi_mem_some_avg300 REAL,
+            psi_mem_some_total INTEGER,
+            psi_mem_full_avg10 REAL,
+            psi_mem_full_avg60 REAL,
+            psi_mem_full_avg300 REAL,
+            psi_mem_full_total INTEGER,
+            psi_io_some_avg10 REAL,
+            psi_io_some_avg60 REAL,
+            psi_io_some_avg300 REAL,
+            psi_io_some_total INTEGER,
+            psi_io_full_avg10 REAL,
+            psi_io_full_avg60 REAL,
+            psi_io_full_avg300 REAL,
+            psi_io_full_total INTEGER
         )
     ''')
 
@@ -116,12 +138,29 @@ def create_connection(db_path):
     if 'num_threads' not in columns:
         cursor.execute("ALTER TABLE layer1_sys ADD COLUMN num_threads INTEGER")
 
+    # Ensure PSI columns exist for older database instances
+    psi_columns = {
+        'psi_cpu_some_avg10': 'REAL', 'psi_cpu_some_avg60': 'REAL', 'psi_cpu_some_avg300': 'REAL', 'psi_cpu_some_total': 'INTEGER',
+        'psi_mem_some_avg10': 'REAL', 'psi_mem_some_avg60': 'REAL', 'psi_mem_some_avg300': 'REAL', 'psi_mem_some_total': 'INTEGER',
+        'psi_mem_full_avg10': 'REAL', 'psi_mem_full_avg60': 'REAL', 'psi_mem_full_avg300': 'REAL', 'psi_mem_full_total': 'INTEGER',
+        'psi_io_some_avg10': 'REAL', 'psi_io_some_avg60': 'REAL', 'psi_io_some_avg300': 'REAL', 'psi_io_some_total': 'INTEGER',
+        'psi_io_full_avg10': 'REAL', 'psi_io_full_avg60': 'REAL', 'psi_io_full_avg300': 'REAL', 'psi_io_full_total': 'INTEGER'
+    }
+    for col_name, col_type in psi_columns.items():
+        if col_name not in columns:
+            cursor.execute(f"ALTER TABLE layer1_sys ADD COLUMN {col_name} {col_type}")
+
     conn.commit()
     return conn
 
 # Function to write the collected metrics into the database
 
-def write_layer1(conn, timestamp, cpu_usage_percent, cpu_freq, cpu_user_time, cpu_system_time, cpu_idle_time, cpu_iowait_time, cpu_busy_time, cpu_ctx_switches, memory_percent, memory_used, memory_available, memory_cached, memory_buffers, swap_percent, swap_sin, swap_sout, disk_usage_percent, disk_read_mb_s, disk_write_mb_s, disk_read_time, disk_write_time, load_avg_1, load_avg_5, load_avg_15, total_processes, running_processes, sleeping_processes, zombie_processes, avg_temp, max_temp, battery_percent, net_rate_mb_s, net_bytes_sent, net_bytes_recv, net_packets_sent, net_packets_recv, net_errs, net_drops, process_data,num_threads):
+def write_layer1(conn, timestamp, cpu_usage_percent, cpu_freq, cpu_user_time, cpu_system_time, cpu_idle_time, cpu_iowait_time, cpu_busy_time, cpu_ctx_switches, memory_percent, memory_used, memory_available, memory_cached, memory_buffers, swap_percent, swap_sin, swap_sout, disk_usage_percent, disk_read_mb_s, disk_write_mb_s, disk_read_time, disk_write_time, load_avg_1, load_avg_5, load_avg_15, total_processes, running_processes, sleeping_processes, zombie_processes, avg_temp, max_temp, battery_percent, net_rate_mb_s, net_bytes_sent, net_bytes_recv, net_packets_sent, net_packets_recv, net_errs, net_drops, process_data,num_threads,
+                 psi_cpu_some_avg10=0.0, psi_cpu_some_avg60=0.0, psi_cpu_some_avg300=0.0, psi_cpu_some_total=0,
+                 psi_mem_some_avg10=0.0, psi_mem_some_avg60=0.0, psi_mem_some_avg300=0.0, psi_mem_some_total=0,
+                 psi_mem_full_avg10=0.0, psi_mem_full_avg60=0.0, psi_mem_full_avg300=0.0, psi_mem_full_total=0,
+                 psi_io_some_avg10=0.0, psi_io_some_avg60=0.0, psi_io_some_avg300=0.0, psi_io_some_total=0,
+                 psi_io_full_avg10=0.0, psi_io_full_avg60=0.0, psi_io_full_avg300=0.0, psi_io_full_total=0):
     cursor = conn.cursor()
     cursor.execute('''
         INSERT INTO layer1_sys (
@@ -133,9 +172,14 @@ def write_layer1(conn, timestamp, cpu_usage_percent, cpu_freq, cpu_user_time, cp
             total_processes, running_processes, sleeping_processes, zombie_processes, avg_temp,
             max_temp, battery_percent, net_rate_mb_s, net_bytes_sent, net_bytes_recv,
             net_packets_sent, net_packets_recv, net_errs, net_drops, process_data,
-            num_threads
+            num_threads,
+            psi_cpu_some_avg10, psi_cpu_some_avg60, psi_cpu_some_avg300, psi_cpu_some_total,
+            psi_mem_some_avg10, psi_mem_some_avg60, psi_mem_some_avg300, psi_mem_some_total,
+            psi_mem_full_avg10, psi_mem_full_avg60, psi_mem_full_avg300, psi_mem_full_total,
+            psi_io_some_avg10, psi_io_some_avg60, psi_io_some_avg300, psi_io_some_total,
+            psi_io_full_avg10, psi_io_full_avg60, psi_io_full_avg300, psi_io_full_total
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ''', (timestamp, 
           cpu_usage_percent, 
           cpu_freq, cpu_user_time, 
@@ -157,13 +201,6 @@ def write_layer1(conn, timestamp, cpu_usage_percent, cpu_freq, cpu_user_time, cp
           disk_write_mb_s,
           disk_read_time,
           disk_write_time,
-          net_rate_mb_s,
-          net_bytes_sent,
-          net_bytes_recv,
-          net_packets_sent,
-          net_packets_recv,
-          net_errs,
-          net_drops,
           load_avg_1,
           load_avg_5,
           load_avg_15,
@@ -174,6 +211,18 @@ def write_layer1(conn, timestamp, cpu_usage_percent, cpu_freq, cpu_user_time, cp
           avg_temp,
           max_temp,
           battery_percent,
+          net_rate_mb_s,
+          net_bytes_sent,
+          net_bytes_recv,
+          net_packets_sent,
+          net_packets_recv,
+          net_errs,
+          net_drops,
           process_data,
-          num_threads))
+          num_threads,
+          psi_cpu_some_avg10, psi_cpu_some_avg60, psi_cpu_some_avg300, psi_cpu_some_total,
+          psi_mem_some_avg10, psi_mem_some_avg60, psi_mem_some_avg300, psi_mem_some_total,
+          psi_mem_full_avg10, psi_mem_full_avg60, psi_mem_full_avg300, psi_mem_full_total,
+          psi_io_some_avg10, psi_io_some_avg60, psi_io_some_avg300, psi_io_some_total,
+          psi_io_full_avg10, psi_io_full_avg60, psi_io_full_avg300, psi_io_full_total))
     conn.commit()

@@ -174,7 +174,7 @@ def collect_layer1_metrics():
     except Exception:
         pass
 
-    return {
+    ret = {
         "timestamp": timestamp,
         "cpu_usage_percent": cpu_usage_percent,
         "cpu_current_freq": cpu_current_freq,
@@ -221,6 +221,21 @@ def collect_layer1_metrics():
         "process_data":process_data,
         "num_threads":num_threads
     }
+    try:
+        from focusos.collector import parse_psi_metrics
+        psi = parse_psi_metrics()
+        ret.update(psi)
+    except Exception:
+        psi_keys = [
+            'psi_cpu_some_avg10', 'psi_cpu_some_avg60', 'psi_cpu_some_avg300', 'psi_cpu_some_total',
+            'psi_mem_some_avg10', 'psi_mem_some_avg60', 'psi_mem_some_avg300', 'psi_mem_some_total',
+            'psi_mem_full_avg10', 'psi_mem_full_avg60', 'psi_mem_full_avg300', 'psi_mem_full_total',
+            'psi_io_some_avg10', 'psi_io_some_avg60', 'psi_io_some_avg300', 'psi_io_some_total',
+            'psi_io_full_avg10', 'psi_io_full_avg60', 'psi_io_full_avg300', 'psi_io_full_total'
+        ]
+        for k in psi_keys:
+            ret[k] = 0.0 if 'total' not in k else 0
+    return ret
 
 if __name__ == "__main__":
     import json
@@ -276,7 +291,12 @@ if __name__ == "__main__":
             metrics['net_errs'],
             metrics['net_drops'],
             json.dumps(metrics['process_data']),
-            json.dumps(metrics["num_threads"])
+            json.dumps(metrics["num_threads"]),
+            metrics.get('psi_cpu_some_avg10', 0.0), metrics.get('psi_cpu_some_avg60', 0.0), metrics.get('psi_cpu_some_avg300', 0.0), metrics.get('psi_cpu_some_total', 0),
+            metrics.get('psi_mem_some_avg10', 0.0), metrics.get('psi_mem_some_avg60', 0.0), metrics.get('psi_mem_some_avg300', 0.0), metrics.get('psi_mem_some_total', 0),
+            metrics.get('psi_mem_full_avg10', 0.0), metrics.get('psi_mem_full_avg60', 0.0), metrics.get('psi_mem_full_avg300', 0.0), metrics.get('psi_mem_full_total', 0),
+            metrics.get('psi_io_some_avg10', 0.0), metrics.get('psi_io_some_avg60', 0.0), metrics.get('psi_io_some_avg300', 0.0), metrics.get('psi_io_some_total', 0),
+            metrics.get('psi_io_full_avg10', 0.0), metrics.get('psi_io_full_avg60', 0.0), metrics.get('psi_io_full_avg300', 0.0), metrics.get('psi_io_full_total', 0)
         )
         print(f"Successfully saved Layer 1 metrics to database table 'layer1_sys' in {DB_PATH}!")
     except Exception as e:
